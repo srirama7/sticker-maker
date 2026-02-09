@@ -1,0 +1,44 @@
+name: gif_to_sticker
+description: A cross-platform Flutter app that converts images and GIFs into WhatsApp-compatible stickers.
+publish_to: 'none'
+version: 1.1.0+2
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.1.1
+  image_picker: ^1.0.7
+  image: ^4.1.7
+  path_provider: ^2.1.2
+  qr_flutter: ^4.1.0
+  shared_preferences: ^2.2.2
+  permission_handler: ^11.3.0
+  crop_your_image: ^1.0.2
+  flutter_image_compress: ^2.1.0
+  uuid: ^4.3.3
+  file_picker: ^10.0.0
+  url_launcher: ^6.2.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  msix: ^3.16.7
+
+msix_config:
+  display_name: Sticker Maker
+  publisher_display_name: Srirama
+  identity_name: com.srirama.stickermaker
+  msix_version: 1.0.0.0
+  logo_path: assets/icons/app_icon.png
+  capabilities: internetClient, picturesLibrary
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/
+    - assets/icons/

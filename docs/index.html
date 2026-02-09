@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sticker Maker - Download</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Animated Background -->
+        <div class="bg-shapes">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+            <div class="shape shape-3"></div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content">
+            <!-- App Icon -->
+            <div class="app-icon">
+                <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100" height="100" rx="22" fill="url(#gradient)"/>
+                    <path d="M30 35C30 32.2386 32.2386 30 35 30H65C67.7614 30 70 32.2386 70 35V65C70 67.7614 67.7614 70 65 70H35C32.2386 70 30 67.7614 30 65V35Z" fill="white" fill-opacity="0.9"/>
+                    <circle cx="42" cy="45" r="5" fill="#059669"/>
+                    <circle cx="58" cy="45" r="5" fill="#059669"/>
+                    <path d="M40 55C40 55 45 62 50 62C55 62 60 55 60 55" stroke="#059669" stroke-width="3" stroke-linecap="round"/>
+                    <defs>
+                        <linearGradient id="gradient" x1="0" y1="0" x2="100" y2="100">
+                            <stop offset="0%" stop-color="#10b981"/>
+                            <stop offset="100%" stop-color="#059669"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+
+            <!-- App Title -->
+            <h1 class="app-title">Sticker Maker</h1>
+            <p class="app-tagline">Convert images & GIFs to WhatsApp stickers</p>
+
+            <!-- Features -->
+            <div class="features">
+                <div class="feature">
+                    <span class="feature-icon">🖼️</span>
+                    <span>Images to Stickers</span>
+                </div>
+                <div class="feature">
+                    <span class="feature-icon">🎬</span>
+                    <span>Animated GIFs</span>
+                </div>
+                <div class="feature">
+                    <span class="feature-icon">✂️</span>
+                    <span>Crop & Edit</span>
+                </div>
+                <div class="feature">
+                    <span class="feature-icon">📦</span>
+                    <span>Manage Packs</span>
+                </div>
+            </div>
+
+            <!-- Download Buttons -->
+            <div class="download-section">
+                <h2>Download Now</h2>
+
+                <a href="./releases/sticker-maker.apk" download class="download-btn android">
+                    <div class="btn-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M17.523 2.047a.5.5 0 0 0-.707 0L15.1 3.763a7.52 7.52 0 0 0-6.2 0L7.184 2.047a.5.5 0 1 0-.707.707l1.56 1.56A7.5 7.5 0 0 0 4.5 10.5v.5h15v-.5a7.5 7.5 0 0 0-3.537-6.186l1.56-1.56a.5.5 0 0 0 0-.707zM8.5 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm7 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM4.5 12v7a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-7h-15zM2.5 12a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1zm19 0a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1z"/>
+                        </svg>
+                    </div>
+                    <div class="btn-text">
+                        <span class="btn-label">Download for</span>
+                        <span class="btn-platform">Android</span>
+                    </div>
+                    <div class="btn-format">.APK</div>
+                </a>
+
+                <a href="./releases/sticker-maker.msix" download class="download-btn windows">
+                    <div class="btn-icon">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M3 5.5L10.5 4.5V11.5H3V5.5ZM3 18.5V12.5H10.5V19.5L3 18.5ZM11.5 4.35L21 3V11.5H11.5V4.35ZM11.5 12.5H21V21L11.5 19.65V12.5Z"/>
+                        </svg>
+                    </div>
+                    <div class="btn-text">
+                        <span class="btn-label">Download for</span>
+                        <span class="btn-platform">Windows</span>
+                    </div>
+                    <div class="btn-format">.MSIX</div>
+                </a>
+            </div>
+
+            <!-- Info Cards -->
+            <div class="info-cards">
+                <div class="info-card">
+                    <span class="info-value">512×512</span>
+                    <span class="info-label">Sticker Size</span>
+                </div>
+                <div class="info-card">
+                    <span class="info-value">&lt;100KB</span>
+                    <span class="info-label">Static Size</span>
+                </div>
+                <div class="info-card">
+                    <span class="info-value">&lt;500KB</span>
+                    <span class="info-label">Animated Size</span>
+                </div>
+            </div>
+
+            <!-- QR Code -->
+            <div class="qr-section">
+                <h2>Scan to Download APK</h2>
+                <div class="qr-code">
+                    <img src="qrcode.png" alt="QR Code - Download APK" width="200" height="200">
+                </div>
+                <p class="qr-label">Scan with your phone to download the APK directly</p>
+            </div>
+
+            <!-- Footer -->
+            <footer>
+                <p>Open Source Project &middot; v1.0.0</p>
+                <a href="https://github.com/srirama7/sticker-maker" class="github-link">
+                    <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+                    </svg>
+                    View on GitHub
+                </a>
+            </footer>
+        </div>
+    </div>
+</body>
+</html>
