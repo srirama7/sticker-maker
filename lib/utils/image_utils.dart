@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image/image.dart' as img;
 import 'constants.dart';
@@ -34,6 +34,7 @@ class ImageUtils {
       final bytes = await file.readAsBytes();
       return img.decodeImage(bytes);
     } catch (e) {
+      debugPrint('ImageUtils: Failed to load image at $path: $e');
       return null;
     }
   }
@@ -134,9 +135,14 @@ class ImageUtils {
       return webpBytes;
     }
 
-    // Fall back to PNG on desktop platforms (file is still saved as .webp)
+    // Desktop: WebP encoding not available, using PNG data
+    // Files will be saved with .webp extension but contain PNG data
+    // This is acceptable since WhatsApp integration is Android-only
+    debugPrint('ImageUtils: WebP encoding not available on ${Platform.operatingSystem}, using PNG fallback');
     return pngBytes;
   }
+
+  static bool get supportsWebpEncoding => Platform.isAndroid || Platform.isIOS;
 
   static Future<int> getFileSize(String path) async {
     try {
@@ -146,6 +152,7 @@ class ImageUtils {
       }
       return 0;
     } catch (e) {
+      debugPrint('ImageUtils: Failed to get file size for $path: $e');
       return 0;
     }
   }

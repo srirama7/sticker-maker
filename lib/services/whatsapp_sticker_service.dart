@@ -55,6 +55,15 @@ class WhatsAppStickerService {
     }
 
     try {
+      // Pre-validate sticker files before sending to WhatsApp
+      final validationError = await _validatePackFiles(pack);
+      if (validationError != null) {
+        return AddToWhatsAppResult(
+          success: false,
+          error: validationError,
+        );
+      }
+
       // Create contents.json for the pack
       await _storageService.createContentsJson(pack);
 
@@ -95,10 +104,56 @@ class WhatsAppStickerService {
         return 'The sticker pack is invalid or corrupted';
       case 'USER_CANCELLED':
         return 'User cancelled the operation';
+      case 'VALIDATION_ERROR':
+        return 'WhatsApp rejected the sticker pack. Please check that all stickers meet size requirements and try again.';
+      case 'ACTIVITY_NOT_FOUND':
+        return 'Could not open WhatsApp. Please make sure WhatsApp is installed and up to date.';
       case 'UNKNOWN_ERROR':
       default:
         return message ?? 'An unknown error occurred';
     }
+  }
+
+  /// Validates all sticker files exist and are within size limits before sending to WhatsApp.
+  Future<String?> _validatePackFiles(StickerPack pack) async {
+    // Check tray icon exists
+    final trayFile = File(pack.trayImageFile);
+    if (!await trayFile.exists()) {
+      return 'Tray icon is missing. Please recreate the sticker pack.';
+    }
+
+    final traySize = await trayFile.length();
+    if (traySize > 50 * 1024) {
+      return 'Tray icon is too large (${_formatSize(traySize)}). Maximum is 50 KB.';
+    }
+
+    // Check each sticker
+    for (int i = 0; i < pack.stickers.length; i++) {
+      final sticker = pack.stickers[i];
+      final stickerFile = File(sticker.filePath);
+
+      if (!await stickerFile.exists()) {
+        return 'Sticker ${i + 1} is missing from disk. Please remove it and add it again.';
+      }
+
+      final fileSize = await stickerFile.length();
+      final maxSize = sticker.isAnimated
+          ? AppConstants.maxAnimatedStickerSize
+          : AppConstants.maxStaticStickerSize;
+
+      if (fileSize > maxSize) {
+        return 'Sticker ${i + 1} is too large (${_formatSize(fileSize)}). '
+            'Maximum is ${_formatSize(maxSize)}.';
+      }
+    }
+
+    return null;
+  }
+
+  String _formatSize(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
   Future<bool> isStickerPackAddedToWhatsApp(String packIdentifier) async {

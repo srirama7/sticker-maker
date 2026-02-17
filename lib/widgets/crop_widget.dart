@@ -91,7 +91,7 @@ class _CropWidgetState extends State<CropWidget> {
             initialSize: 0.8,
             withCircleUi: false,
             baseColor: Theme.of(context).scaffoldBackgroundColor,
-            maskColor: Colors.black.withOpacity(0.5),
+            maskColor: Colors.black.withValues(alpha: 0.5),
             cornerDotBuilder: (size, edgeAlignment) => DotControl(
               color: Theme.of(context).colorScheme.primary,
             ),

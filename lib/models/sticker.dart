@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 class Sticker {
   final String id;
   final String filePath;

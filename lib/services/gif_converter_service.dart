@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image/image.dart' as img;
 import 'package:uuid/uuid.dart';
@@ -22,7 +22,7 @@ class GifConverterService {
       final packDir = packId != null
           ? await FileUtils.getPackDirectory(packId)
           : await FileUtils.getTempDirectory();
-      final outputPath = '${packDir.path}/$stickerId.webp';
+      var outputPath = '${packDir.path}/$stickerId.webp';
 
       // Read the GIF file
       final file = File(sourcePath);
@@ -49,7 +49,7 @@ class GifConverterService {
           maxFrameIndex = i;
           break;
         }
-        currentDuration += animation.frames[i].frameDuration ?? 100;
+        currentDuration += animation.frames[i].frameDuration;
       }
 
       onProgress?.call(0.5);
@@ -65,7 +65,7 @@ class GifConverterService {
       for (int i = 0; i < maxFrameIndex; i++) {
         final frame = animation.frames[i];
         final processed = _processFrame(frame, settings);
-        processed.frameDuration = frame.frameDuration ?? 100;
+        processed.frameDuration = frame.frameDuration;
 
         if (i == 0) {
           // Copy first frame's pixels to the output animation
@@ -84,30 +84,87 @@ class GifConverterService {
 
       onProgress?.call(0.9);
 
-      // Encode frames as GIF first (image package has no WebP encoder)
-      final gifData = Uint8List.fromList(img.encodeGif(outputAnimation));
-
       Uint8List finalData;
       if (Platform.isAndroid || Platform.isIOS) {
-        // Convert GIF to animated WebP using flutter_image_compress on mobile
-        // Write temp GIF, compress to WebP, delete temp
         final tempGifPath = '${packDir.path}/$stickerId.tmp.gif';
-        await File(tempGifPath).writeAsBytes(gifData);
-        final compressedFile = await FlutterImageCompress.compressAndGetFile(
-          tempGifPath,
-          outputPath,
-          format: CompressFormat.webp,
-          quality: 80,
-        );
-        await File(tempGifPath).delete();
-        if (compressedFile != null) {
-          finalData = await File(compressedFile.path).readAsBytes();
+
+        // Try with all frames first, then reduce frames if still too large
+        Uint8List? webpData;
+        int frameStep = 1; // 1 = all frames, 2 = every other, 3 = every third...
+        const maxFrameStep = 4;
+
+        while (frameStep <= maxFrameStep) {
+          // Build animation with current frame step
+          final attemptAnimation = img.Image(
+            width: settings.targetWidth,
+            height: settings.targetHeight,
+            numChannels: 4,
+          );
+
+          bool isFirst = true;
+          for (int i = 0; i < maxFrameIndex; i += frameStep) {
+            final frame = animation.frames[i];
+            final processed = _processFrame(frame, settings);
+            // Scale frame duration to account for skipped frames
+            processed.frameDuration = frame.frameDuration * frameStep;
+
+            if (isFirst) {
+              for (int y = 0; y < processed.height; y++) {
+                for (int x = 0; x < processed.width; x++) {
+                  attemptAnimation.setPixel(x, y, processed.getPixel(x, y));
+                }
+              }
+              attemptAnimation.frameDuration = processed.frameDuration;
+              isFirst = false;
+            } else {
+              attemptAnimation.addFrame(processed);
+            }
+          }
+
+          // Encode frames as GIF (image package has no WebP encoder)
+          final gifData = Uint8List.fromList(img.encodeGif(attemptAnimation));
+          await File(tempGifPath).writeAsBytes(gifData);
+
+          // Try converting with decreasing quality until it fits 500KB
+          int quality = settings.quality;
+          bool fits = false;
+          while (quality >= 10) {
+            final compressedFile = await FlutterImageCompress.compressAndGetFile(
+              tempGifPath,
+              outputPath,
+              format: CompressFormat.webp,
+              quality: quality,
+            );
+            if (compressedFile != null) {
+              webpData = await File(compressedFile.path).readAsBytes();
+              if (webpData.length <= settings.maxFileSizeAnimated) {
+                fits = true;
+                break;
+              }
+            }
+            quality -= 10;
+          }
+
+          if (fits) break;
+          frameStep++;
+        }
+
+        // Clean up temp file
+        try {
+          await File(tempGifPath).delete();
+        } catch (_) {}
+
+        if (webpData != null) {
+          finalData = webpData;
         } else {
-          finalData = gifData;
+          throw Exception('Failed to convert GIF to animated WebP');
         }
       } else {
         // Desktop: save as GIF (WhatsApp integration is Android-only)
+        final gifData = Uint8List.fromList(img.encodeGif(outputAnimation));
         finalData = gifData;
+        // Update output path to use .gif extension on desktop
+        outputPath = '${packDir.path}/$stickerId.gif';
       }
 
       // Save the file
@@ -125,7 +182,7 @@ class GifConverterService {
         emojis: AppConstants.defaultEmojis,
       );
     } catch (e) {
-      print('GIF conversion error: $e');
+      debugPrint('GIF conversion error: $e');
       return null;
     }
   }
@@ -179,7 +236,7 @@ class GifConverterService {
 
       int totalDurationMs = 0;
       for (var frame in animation.frames) {
-        totalDurationMs += frame.frameDuration ?? 100;
+        totalDurationMs += frame.frameDuration;
       }
 
       return totalDurationMs / 1000.0; // Convert to seconds

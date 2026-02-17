@@ -187,7 +187,7 @@ class _PackManagerScreenState extends State<PackManagerScreen> {
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(AppDimens.radiusL),
                 border: Border.all(
-                  color: Theme.of(context).colorScheme.outline.withOpacity(0.5),
+                  color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
                   width: 2,
                 ),
               ),
@@ -299,6 +299,7 @@ class _PackManagerScreenState extends State<PackManagerScreen> {
 
       setState(() => _isCreating = false);
 
+      if (!mounted) return;
       if (success) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
@@ -321,6 +322,7 @@ class _PackManagerScreenState extends State<PackManagerScreen> {
 
       setState(() => _isCreating = false);
 
+      if (!mounted) return;
       if (pack != null) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(

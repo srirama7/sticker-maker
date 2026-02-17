@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/sticker_pack_provider.dart';
@@ -100,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(
               Icons.sticky_note_2_outlined,
               size: 80,
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 24),
             Text(
@@ -221,12 +222,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.orange.withOpacity(0.2),
+                              color: Colors.orange.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: Text(
-                              'Min ${pack.minStickers} needed',
-                              style: const TextStyle(
+                            child: const Text(
+                              'Min 3 needed',
+                              style: TextStyle(
                                 fontSize: 10,
                                 color: Colors.orange,
                               ),
@@ -251,8 +252,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildTrayIcon(String path) {
-    return Image.asset(
-      'assets/icons/default_tray.png',
+    return Image.file(
+      File(path),
       fit: BoxFit.cover,
       errorBuilder: (context, error, stackTrace) {
         return Icon(

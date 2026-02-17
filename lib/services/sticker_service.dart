@@ -169,10 +169,10 @@ class StickerService {
 
     final bgColor = backgroundColor != null
         ? img.ColorRgba8(
-            backgroundColor.red,
-            backgroundColor.green,
-            backgroundColor.blue,
-            backgroundColor.alpha.toInt(),
+            (backgroundColor.r * 255.0).round().clamp(0, 255),
+            (backgroundColor.g * 255.0).round().clamp(0, 255),
+            (backgroundColor.b * 255.0).round().clamp(0, 255),
+            (backgroundColor.a * 255.0).round().clamp(0, 255),
           )
         : img.ColorRgba8(0, 0, 0, 0); // Transparent
 
@@ -204,9 +204,9 @@ class StickerService {
     );
 
     final color = img.ColorRgba8(
-      borderColor.red,
-      borderColor.green,
-      borderColor.blue,
+      (borderColor.r * 255.0).round().clamp(0, 255),
+      (borderColor.g * 255.0).round().clamp(0, 255),
+      (borderColor.b * 255.0).round().clamp(0, 255),
       255,
     );
 

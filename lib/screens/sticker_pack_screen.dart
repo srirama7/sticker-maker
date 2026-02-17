@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/sticker.dart';
+import '../models/sticker_pack.dart';
 import '../providers/sticker_pack_provider.dart';
 import '../utils/constants.dart';
 import '../widgets/media_picker_widget.dart';
@@ -97,7 +98,7 @@ class _StickerPackScreenState extends State<StickerPackScreen> {
 
   Widget _buildPackHeader(
     BuildContext context,
-    pack,
+    dynamic pack,
     StickerPackProvider packProvider,
   ) {
     return Container(
@@ -152,7 +153,7 @@ class _StickerPackScreenState extends State<StickerPackScreen> {
                     _buildInfoChip(
                       context,
                       Icons.image,
-                      '${pack.stickerCount}/${pack.maxStickers}',
+                      '${pack.stickerCount}/${StickerPack.maxStickers}',
                     ),
                     const SizedBox(width: 8),
                     if (pack.hasAnimatedStickers)
@@ -175,12 +176,12 @@ class _StickerPackScreenState extends State<StickerPackScreen> {
                 vertical: 6,
               ),
               decoration: BoxDecoration(
-                color: Colors.orange.withOpacity(0.1),
+                color: Colors.orange.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
               ),
               child: Text(
-                'Need ${pack.minStickers - pack.stickerCount} more',
+                'Need ${StickerPack.minStickers - pack.stickerCount} more',
                 style: const TextStyle(
                   fontSize: 12,
                   color: Colors.orange,
@@ -203,7 +204,7 @@ class _StickerPackScreenState extends State<StickerPackScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: chipColor.withOpacity(0.1),
+        color: chipColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -279,7 +280,7 @@ class _StickerPackScreenState extends State<StickerPackScreen> {
   void _addSticker(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      builder: (context) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -295,7 +296,7 @@ class _StickerPackScreenState extends State<StickerPackScreen> {
             ),
             MediaPickerWidget(
               onMediaSelected: (path) {
-                Navigator.of(context).pop();
+                Navigator.of(sheetContext).pop();
                 _navigateToEditor(context, path);
               },
             ),

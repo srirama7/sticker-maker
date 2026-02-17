@@ -117,7 +117,7 @@ class ChatBubblePreview extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      Icon(
+                      const Icon(
                         Icons.done_all,
                         size: 16,
                         color: AppColors.whatsAppGreen,

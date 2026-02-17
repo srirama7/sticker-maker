@@ -4,12 +4,14 @@ import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import '../utils/constants.dart';
 import '../utils/image_utils.dart';
+import '../screens/gif_keyboard_screen.dart';
 
 class MediaPickerWidget extends StatelessWidget {
   final Function(String) onMediaSelected;
   final bool showGallery;
   final bool showCamera;
   final bool showFilePicker;
+  final bool showGifKeyboard;
 
   const MediaPickerWidget({
     super.key,
@@ -17,6 +19,7 @@ class MediaPickerWidget extends StatelessWidget {
     this.showGallery = true,
     this.showCamera = true,
     this.showFilePicker = true,
+    this.showGifKeyboard = true,
   });
 
   @override
@@ -28,22 +31,33 @@ class MediaPickerWidget extends StatelessWidget {
           _buildPickerOption(
             context,
             icon: Icons.photo_library,
-            label: 'Gallery',
+            label: 'Gallery (Images & GIFs)',
+            subtitle: 'Pick from your photo library',
             onTap: () => _pickFromGallery(context),
           ),
-        if (showCamera && !Platform.isWindows)
+        if (showGifKeyboard && Platform.isAndroid)
           _buildPickerOption(
             context,
-            icon: Icons.camera_alt,
-            label: 'Camera',
-            onTap: () => _pickFromCamera(context),
+            icon: Icons.gif_box,
+            label: 'GIF Keyboard',
+            subtitle: 'Search GIFs from your keyboard',
+            onTap: () => _pickFromGifKeyboard(context),
           ),
         if (showFilePicker)
           _buildPickerOption(
             context,
             icon: Icons.folder_open,
             label: 'File Manager',
+            subtitle: 'Browse files on your device',
             onTap: () => _pickFromFiles(context),
+          ),
+        if (showCamera && !Platform.isWindows)
+          _buildPickerOption(
+            context,
+            icon: Icons.camera_alt,
+            label: 'Camera',
+            subtitle: 'Take a new photo',
+            onTap: () => _pickFromCamera(context),
           ),
       ],
     );
@@ -53,11 +67,27 @@ class MediaPickerWidget extends StatelessWidget {
     BuildContext context, {
     required IconData icon,
     required String label,
+    String? subtitle,
     required VoidCallback onTap,
   }) {
     return ListTile(
-      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      leading: CircleAvatar(
+        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+        child: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      ),
       title: Text(label),
+      subtitle: subtitle != null
+          ? Text(
+              subtitle,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+            )
+          : null,
+      trailing: Icon(
+        Icons.chevron_right,
+        color: Theme.of(context).colorScheme.outline,
+      ),
       onTap: onTap,
     );
   }
@@ -65,16 +95,44 @@ class MediaPickerWidget extends StatelessWidget {
   Future<void> _pickFromGallery(BuildContext context) async {
     final picker = ImagePicker();
     try {
-      final image = await picker.pickImage(source: ImageSource.gallery);
-      if (image != null) {
-        if (_isValidFormat(image.path)) {
-          onMediaSelected(image.path);
+      // Use pickMedia to support both static images and GIFs
+      final media = await picker.pickMedia();
+      if (media != null) {
+        if (_isValidFormat(media.path)) {
+          onMediaSelected(media.path);
         } else {
-          _showInvalidFormatError(context);
+          if (context.mounted) _showInvalidFormatError(context);
         }
       }
     } catch (e) {
-      _showError(context, 'Failed to pick image from gallery');
+      // Fallback to pickImage if pickMedia is not supported
+      try {
+        final image = await picker.pickImage(source: ImageSource.gallery);
+        if (image != null) {
+          if (_isValidFormat(image.path)) {
+            onMediaSelected(image.path);
+          } else {
+            if (context.mounted) _showInvalidFormatError(context);
+          }
+        }
+      } catch (e2) {
+        if (context.mounted) {
+          _showError(context, 'Failed to pick image from gallery');
+        }
+      }
+    }
+  }
+
+  Future<void> _pickFromGifKeyboard(BuildContext context) async {
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const GifKeyboardScreen(),
+      ),
+    );
+
+    if (result != null) {
+      onMediaSelected(result);
     }
   }
 
@@ -86,7 +144,9 @@ class MediaPickerWidget extends StatelessWidget {
         onMediaSelected(image.path);
       }
     } catch (e) {
-      _showError(context, 'Failed to capture image');
+      if (context.mounted) {
+        _showError(context, 'Failed to capture image');
+      }
     }
   }
 
@@ -102,11 +162,13 @@ class MediaPickerWidget extends StatelessWidget {
         if (_isValidFormat(path)) {
           onMediaSelected(path);
         } else {
-          _showInvalidFormatError(context);
+          if (context.mounted) _showInvalidFormatError(context);
         }
       }
     } catch (e) {
-      _showError(context, 'Failed to pick file');
+      if (context.mounted) {
+        _showError(context, 'Failed to pick file');
+      }
     }
   }
 
@@ -146,7 +208,7 @@ class MediaPickerDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Select Image'),
+      title: const Text('Select Image or GIF'),
       content: MediaPickerWidget(
         onMediaSelected: (path) {
           Navigator.of(context).pop();

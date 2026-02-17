@@ -1,14 +1,11 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../models/sticker.dart';
 import '../models/sticker_pack.dart';
-import '../models/conversion_settings.dart';
 import '../services/storage_service.dart';
 import '../services/image_converter_service.dart';
 import '../services/gif_converter_service.dart';
 import '../services/whatsapp_sticker_service.dart';
-import '../utils/constants.dart';
 import '../utils/image_utils.dart';
 import '../utils/file_utils.dart';
 
@@ -148,9 +145,24 @@ class StickerPackProvider extends ChangeNotifier {
     _conversionProgress = 0;
 
     try {
+      // Validate animated/static consistency for WhatsApp
+      final isGif = ImageUtils.isGif(filePath);
+      final bool packHasAnimated = pack.stickers.isNotEmpty && pack.hasAnimatedStickers;
+      final bool packHasStatic = pack.stickers.isNotEmpty && pack.stickers.any((s) => !s.isAnimated);
+
+      // Block animated GIFs in static packs (they'd lose animation)
+      if (isGif && packHasStatic) {
+        _error = 'Cannot add animated sticker to a pack with static stickers. WhatsApp requires all stickers in a pack to be the same type.';
+        _setLoading(false);
+        return null;
+      }
+
+      // Auto-convert: static image going into an animated pack
+      final bool needsAnimatedConversion = !isGif && packHasAnimated;
+
       Sticker? sticker;
 
-      if (ImageUtils.isGif(filePath)) {
+      if (isGif) {
         sticker = await _gifConverter.convertGifToAnimatedWebp(
           filePath,
           packId: targetPackId,
@@ -160,10 +172,18 @@ class StickerPackProvider extends ChangeNotifier {
           },
         );
       } else if (ImageUtils.isImage(filePath)) {
-        sticker = await _imageConverter.convertToSticker(
-          filePath,
-          packId: targetPackId,
-        );
+        if (needsAnimatedConversion) {
+          // Convert static image to single-frame animated WebP
+          sticker = await _imageConverter.convertToAnimatedSticker(
+            filePath,
+            packId: targetPackId,
+          );
+        } else {
+          sticker = await _imageConverter.convertToSticker(
+            filePath,
+            packId: targetPackId,
+          );
+        }
       } else {
         _error = 'Unsupported file format';
         _setLoading(false);

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'sticker.dart';
 
 class StickerPack {
@@ -110,6 +109,9 @@ class StickerPack {
       'publisher_website': publisherWebsite ?? '',
       'privacy_policy_website': privacyPolicyWebsite ?? '',
       'license_agreement_website': licenseAgreementWebsite ?? '',
+      'image_data_version': '1',
+      'avoid_cache': false,
+      'animated_sticker_pack': hasAnimatedStickers,
       'stickers': stickers.map((s) => s.toWhatsAppJson()).toList(),
     };
   }

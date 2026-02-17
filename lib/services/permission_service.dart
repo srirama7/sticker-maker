@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class PermissionService {
@@ -10,16 +12,20 @@ class PermissionService {
     if (Platform.isAndroid) {
       // For Android 13+ (API 33+), we need different permissions
       final sdkInt = await _getAndroidSdkVersion();
+      PermissionStatus status;
 
       if (sdkInt >= 33) {
         // Android 13+ uses granular media permissions
-        final photos = await Permission.photos.request();
-        return photos.isGranted;
+        status = await Permission.photos.request();
       } else {
         // Android 12 and below
-        final storage = await Permission.storage.request();
-        return storage.isGranted;
+        status = await Permission.storage.request();
       }
+
+      if (status.isPermanentlyDenied) {
+        debugPrint('PermissionService: Storage permission permanently denied');
+      }
+      return status.isGranted;
     }
 
     return true;
@@ -60,14 +66,20 @@ class PermissionService {
     return await Permission.camera.isGranted;
   }
 
-  Future<void> openAppSettings() async {
+  Future<void> launchAppSettings() async {
     await openAppSettings();
   }
 
   Future<int> _getAndroidSdkVersion() async {
-    // This would typically use device_info_plus or similar
-    // For simplicity, we'll assume Android 13+ for modern devices
-    return 33;
+    try {
+      // Query the Android SDK version via method channel
+      const channel = MethodChannel('com.srirama.stickermaker/device_info');
+      final sdkInt = await channel.invokeMethod<int>('getSdkVersion');
+      return sdkInt ?? 33;
+    } catch (e) {
+      debugPrint('PermissionService: Failed to get SDK version: $e, defaulting to 33');
+      return 33;
+    }
   }
 
   Future<PermissionStatus> getStoragePermissionStatus() async {

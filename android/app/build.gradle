@@ -66,6 +66,19 @@ flutter {
     source '../..'
 }
 
+configurations.all {
+    resolutionStrategy {
+        // Force consistent lifecycle versions to avoid duplicate class errors
+        force 'androidx.lifecycle:lifecycle-viewmodel:2.8.7'
+        force 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7'
+        force 'androidx.lifecycle:lifecycle-runtime:2.8.7'
+        force 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
+        force 'androidx.lifecycle:lifecycle-common:2.8.7'
+    }
+    // Exclude duplicate lifecycle viewmodel anchor R class
+    exclude group: 'androidx.lifecycle', module: 'lifecycle-viewmodel-android'
+}
+
 dependencies {
     implementation "androidx.core:core-ktx:1.12.0"
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"

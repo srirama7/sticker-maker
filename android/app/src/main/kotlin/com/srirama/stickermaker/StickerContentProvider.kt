@@ -22,7 +22,6 @@ class StickerContentProvider : ContentProvider() {
         private const val STICKERS = 3
         private const val STICKERS_ASSET = 4
         private const val STICKER_FILE = 5
-        private const val STICKER_FILE_NO_ID = 6
 
         private val MATCHER = UriMatcher(UriMatcher.NO_MATCH).apply {
             addURI(AUTHORITY, "metadata", METADATA)
@@ -53,16 +52,29 @@ class StickerContentProvider : ContentProvider() {
     }
 
     private lateinit var stickerPackList: List<StickerPack>
+    private var lastLoadTime: Long = 0
+    private val CACHE_DURATION_MS = 0L
 
     override fun onCreate(): Boolean {
         stickerPackList = loadStickerPacks()
+        lastLoadTime = System.currentTimeMillis()
         return true
     }
 
+    private fun refreshStickerPacks() {
+        val now = System.currentTimeMillis()
+        if (now - lastLoadTime > CACHE_DURATION_MS) {
+            stickerPackList = loadStickerPacks()
+            lastLoadTime = now
+        }
+    }
+
     private fun loadStickerPacks(): List<StickerPack> {
-        // Load sticker packs from app's internal storage
+        // Load sticker packs from Flutter's application documents directory
+        // Flutter's getApplicationDocumentsDirectory() maps to <dataDir>/app_flutter/ on Android,
+        // NOT context.filesDir (which is <dataDir>/files/)
         val context = context ?: return emptyList()
-        val stickerDir = File(context.filesDir, "stickers")
+        val stickerDir = File(context.filesDir.parentFile, "app_flutter/stickers")
 
         if (!stickerDir.exists()) {
             return emptyList()
@@ -97,8 +109,7 @@ class StickerContentProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?
     ): Cursor? {
-        // Refresh pack list
-        stickerPackList = loadStickerPacks()
+        refreshStickerPacks()
 
         return when (MATCHER.match(uri)) {
             METADATA -> getAllStickerPacksMetadata()
@@ -221,6 +232,8 @@ class StickerContentProvider : ContentProvider() {
     }
 
     override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor? {
+        refreshStickerPacks()
+
         val segments = uri.pathSegments
         if (segments.size < 3) {
             throw FileNotFoundException("Invalid URI: $uri")
@@ -248,7 +261,10 @@ class StickerContentProvider : ContentProvider() {
         return when (MATCHER.match(uri)) {
             METADATA, METADATA_CODE -> "vnd.android.cursor.dir/vnd.$AUTHORITY.metadata"
             STICKERS -> "vnd.android.cursor.dir/vnd.$AUTHORITY.stickers"
-            STICKERS_ASSET, STICKER_FILE -> "image/webp"
+            STICKERS_ASSET, STICKER_FILE -> {
+                val fileName = uri.lastPathSegment ?: ""
+                if (fileName.endsWith(".png")) "image/png" else "image/webp"
+            }
             else -> throw IllegalArgumentException("Unknown URI: $uri")
         }
     }
@@ -267,10 +283,11 @@ data class StickerPack(
     val privacyPolicyWebsite: String,
     val licenseAgreementWebsite: String,
     val stickers: List<Sticker>,
-    val basePath: String
+    val basePath: String,
+    val animatedStickerPack: Boolean = false
 ) {
     val hasAnimatedStickers: Boolean
-        get() = stickers.any { it.isAnimated }
+        get() = animatedStickerPack
 
     companion object {
         fun fromJson(json: String, basePath: String): StickerPack? {
@@ -289,8 +306,7 @@ data class StickerPack(
                     stickers.add(
                         Sticker(
                             fileName = stickerObj.getString("image_file"),
-                            emojis = emojis,
-                            isAnimated = stickerObj.optBoolean("is_animated", false)
+                            emojis = emojis
                         )
                     )
                 }
@@ -304,7 +320,8 @@ data class StickerPack(
                     privacyPolicyWebsite = obj.optString("privacy_policy_website", ""),
                     licenseAgreementWebsite = obj.optString("license_agreement_website", ""),
                     stickers = stickers,
-                    basePath = basePath
+                    basePath = basePath,
+                    animatedStickerPack = obj.optBoolean("animated_sticker_pack", false)
                 )
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -316,6 +333,5 @@ data class StickerPack(
 
 data class Sticker(
     val fileName: String,
-    val emojis: List<String>,
-    val isAnimated: Boolean = false
+    val emojis: List<String>
 )

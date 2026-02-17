@@ -13,7 +13,7 @@ class GalleryScreen extends StatefulWidget {
 class _GalleryScreenState extends State<GalleryScreen> {
   List<File> _stickers = [];
   bool _isLoading = true;
-  Set<int> _selectedIndices = {};
+  final Set<int> _selectedIndices = {};
   bool _isSelectionMode = false;
 
   @override
@@ -136,6 +136,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   TextButton.icon(
                     onPressed: () async {
                       await sticker.delete();
+                      if (!context.mounted) return;
                       Navigator.pop(context);
                       _loadStickers();
                     },

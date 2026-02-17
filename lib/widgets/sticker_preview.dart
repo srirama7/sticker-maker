@@ -74,29 +74,17 @@ class StickerPreview extends StatelessWidget {
   }
 
   Widget _buildImage() {
-    final file = File(sticker.filePath);
-
-    if (!file.existsSync()) {
-      return Center(
-        child: Icon(
-          Icons.broken_image,
-          size: size * 0.4,
-          color: Colors.grey,
-        ),
-      );
-    }
-
     return Image.file(
-      file,
+      File(sticker.filePath),
       width: size,
       height: size,
       fit: BoxFit.contain,
       errorBuilder: (context, error, stackTrace) {
         return Center(
           child: Icon(
-            Icons.error_outline,
+            Icons.broken_image,
             size: size * 0.4,
-            color: Colors.red,
+            color: Colors.grey,
           ),
         );
       },
@@ -128,7 +116,7 @@ class StickerPreviewLarge extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppDimens.radiusL),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -189,24 +177,14 @@ class StickerPreviewLarge extends StatelessWidget {
   }
 
   Widget _buildImage() {
-    final file = File(filePath);
-
-    if (!file.existsSync()) {
-      return Icon(
-        Icons.broken_image,
-        size: maxSize * 0.3,
-        color: Colors.grey,
-      );
-    }
-
     return Image.file(
-      file,
+      File(filePath),
       fit: BoxFit.contain,
       errorBuilder: (context, error, stackTrace) {
         return Icon(
-          Icons.error_outline,
+          Icons.broken_image,
           size: maxSize * 0.3,
-          color: Colors.red,
+          color: Colors.grey,
         );
       },
     );

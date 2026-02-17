@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/sticker.dart';
 import '../models/sticker_pack.dart';
 import '../utils/constants.dart';
 import '../utils/file_utils.dart';
@@ -35,6 +35,7 @@ class StorageService {
           .map((packJson) => StickerPack.fromJson(packJson))
           .toList();
     } catch (e) {
+      debugPrint('StorageService: Failed to load sticker packs: $e');
       return [];
     }
   }

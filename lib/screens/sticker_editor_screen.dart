@@ -134,7 +134,7 @@ class _StickerEditorScreenState extends State<StickerEditorScreen> {
             Container(
               padding: const EdgeInsets.all(AppDimens.paddingM),
               decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.1),
+                color: Colors.red.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(AppDimens.radiusM),
               ),
               child: Row(
@@ -317,6 +317,7 @@ class _StickerEditorScreenState extends State<StickerEditorScreen> {
         await FileUtils.deleteFile(_processedPath!);
       }
 
+      if (!mounted) return;
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

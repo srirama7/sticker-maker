@@ -52,7 +52,7 @@ class QrCodeScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppDimens.radiusL),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: Colors.black.withValues(alpha: 0.1),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -74,7 +74,7 @@ class QrCodeScreen extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.whatsAppGreen.withOpacity(0.1),
+                          color: AppColors.whatsAppGreen.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(AppDimens.radiusM),
                         ),
                         child: const Row(
@@ -167,12 +167,15 @@ class QrCodeScreen extends StatelessWidget {
                           color: Theme.of(context).colorScheme.primary,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          AppConstants.githubUrl,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
-                                decoration: TextDecoration.underline,
-                              ),
+                        Flexible(
+                          child: Text(
+                            AppConstants.githubUrl,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  decoration: TextDecoration.underline,
+                                ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),

@@ -251,6 +251,12 @@ body {
     font-weight: 600;
 }
 
+.btn-size {
+    font-size: 0.75rem;
+    opacity: 0.8;
+    font-weight: 400;
+}
+
 .btn-format {
     background: rgba(0, 0, 0, 0.2);
     padding: 6px 12px;
