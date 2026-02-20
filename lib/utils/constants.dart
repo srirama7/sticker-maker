@@ -5,7 +5,7 @@ class AppConstants {
 
   // App Info
   static const String appName = 'Sticker Maker';
-  static const String appVersion = '1.2.0';
+  static const String appVersion = '1.3.0';
   static const String githubUrl = 'https://github.com/srirama7/sticker-maker';
   static const String downloadUrl = 'https://github.com/srirama7/sticker-maker/releases/latest/download/app-release.apk';
 

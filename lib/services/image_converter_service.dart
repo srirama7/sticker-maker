@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image/image.dart' as img;
 import 'package:uuid/uuid.dart';
 import '../models/conversion_settings.dart';
 import '../models/sticker.dart';
+import '../utils/animated_webp_encoder.dart';
 import '../utils/constants.dart';
 import '../utils/file_utils.dart';
 import '../utils/image_utils.dart';
@@ -274,35 +274,16 @@ class ImageConverterService {
       final outputPath = '${packDir.path}/$stickerId.webp';
 
       if (Platform.isAndroid || Platform.isIOS) {
-        // Encode as single-frame GIF, then convert to animated WebP
-        final gifData = Uint8List.fromList(img.encodeGif(animation));
-        final tempGifPath = '${packDir.path}/$stickerId.tmp.gif';
-        await File(tempGifPath).writeAsBytes(gifData);
-
-        Uint8List? webpData;
-        int quality = settings.quality;
-        while (quality >= 10) {
-          final compressedFile = await FlutterImageCompress.compressAndGetFile(
-            tempGifPath,
-            outputPath,
-            format: CompressFormat.webp,
-            quality: quality,
-          );
-          if (compressedFile != null) {
-            webpData = await File(compressedFile.path).readAsBytes();
-            if (webpData.length <= settings.maxFileSizeAnimated) {
-              break;
-            }
-          }
-          quality -= 10;
-        }
-
-        // Clean up temp file
-        try { await File(tempGifPath).delete(); } catch (_) {}
-
-        if (webpData == null) {
-          throw Exception('Failed to create animated WebP from static image');
-        }
+        // Encode as static WebP, then wrap as single-frame animated WebP
+        final webpBytes = await ImageUtils.encodeToWebp(
+          processedImage,
+          quality: settings.quality,
+        );
+        final webpData = AnimatedWebPEncoder.encode(
+          [WebPFrame(webpBytes: webpBytes, durationMs: 100)],
+          canvasWidth: settings.targetWidth,
+          canvasHeight: settings.targetHeight,
+        );
 
         await File(outputPath).writeAsBytes(webpData);
 
