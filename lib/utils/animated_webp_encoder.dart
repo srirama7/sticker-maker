@@ -27,17 +27,21 @@ class AnimatedWebPEncoder {
 
     // Extract frame bitstreams (strip RIFF+WEBP header from each static WebP)
     final frameDataList = <Uint8List>[];
+    var hasAlpha = false;
     for (final frame in frames) {
-      frameDataList.add(_extractBitstream(frame.webpBytes));
+      final extracted = _extractBitstream(frame.webpBytes);
+      frameDataList.add(extracted.data);
+      if (extracted.hasAlpha) hasAlpha = true;
     }
 
     // Build the content (everything after 'RIFF' + size + 'WEBP')
     final contentBuilder = BytesBuilder();
 
-    // VP8X chunk — animation flag + alpha flag
+    // VP8X chunk — animation flag + alpha flag (set dynamically)
     contentBuilder.add(_buildVP8XChunk(
       canvasWidth: canvasWidth,
       canvasHeight: canvasHeight,
+      hasAlpha: hasAlpha,
     ));
 
     // ANIM chunk — background color + loop count
@@ -65,10 +69,12 @@ class AnimatedWebPEncoder {
     return builder.toBytes() as Uint8List;
   }
 
-  /// Strips the 12-byte RIFF+WEBP header from a static WebP file.
-  /// If the file has a VP8X chunk, it is also stripped (ANMF frame data
-  /// should contain only image chunks: VP8, VP8L, or ALPH+VP8).
-  static Uint8List _extractBitstream(Uint8List webpBytes) {
+  /// Extracts frame-valid chunks (ALPH + VP8 or VP8L) from a static WebP file.
+  /// Properly parses all RIFF chunks and skips VP8X, ICCP, EXIF, XMP etc.
+  /// that are NOT valid inside ANMF frame data.
+  ///
+  /// Returns a record of (frameData, hasAlpha).
+  static ({Uint8List data, bool hasAlpha}) _extractBitstream(Uint8List webpBytes) {
     if (webpBytes.length < 12) {
       throw ArgumentError('Invalid WebP file: too short');
     }
@@ -80,34 +86,55 @@ class AnimatedWebPEncoder {
       throw ArgumentError('Invalid WebP file: missing RIFF/WEBP header');
     }
 
-    // Check if the first chunk after header is VP8X (extended format)
-    if (webpBytes.length >= 20) {
-      final firstChunk = String.fromCharCodes(webpBytes.sublist(12, 16));
-      if (firstChunk == 'VP8X') {
-        // Skip the VP8X chunk — keep only the image data chunks (ALPH, VP8, VP8L)
-        final vp8xDataSize = _readUint32LE(webpBytes, 16);
-        var afterVP8X = 20 + vp8xDataSize;
-        if (vp8xDataSize.isOdd) afterVP8X++; // RIFF padding
-        if (afterVP8X < webpBytes.length) {
-          return Uint8List.sublistView(webpBytes, afterVP8X);
-        }
+    // Parse all RIFF chunks, keeping only frame-valid ones
+    var offset = 12;
+    final builder = BytesBuilder();
+    var hasAlpha = false;
+
+    while (offset + 8 <= webpBytes.length) {
+      final fourcc = String.fromCharCodes(webpBytes.sublist(offset, offset + 4));
+      final chunkDataSize = _readUint32LE(webpBytes, offset + 4);
+      final paddedSize = chunkDataSize + (chunkDataSize.isOdd ? 1 : 0);
+      final chunkTotal = 8 + paddedSize;
+
+      switch (fourcc) {
+        case 'VP8 ': // Lossy bitstream - valid inside ANMF
+          final end = (offset + chunkTotal).clamp(0, webpBytes.length);
+          builder.add(webpBytes.sublist(offset, end));
+        case 'VP8L': // Lossless bitstream (always has alpha) - valid inside ANMF
+          hasAlpha = true;
+          final end = (offset + chunkTotal).clamp(0, webpBytes.length);
+          builder.add(webpBytes.sublist(offset, end));
+        case 'ALPH': // Alpha data for lossy frames - valid inside ANMF
+          hasAlpha = true;
+          final end = (offset + chunkTotal).clamp(0, webpBytes.length);
+          builder.add(webpBytes.sublist(offset, end));
+        // Skip VP8X, ICCP, EXIF, XMP and other non-frame chunks
       }
+
+      offset += chunkTotal;
     }
 
-    // Simple WebP (VP8 or VP8L only) — return everything after the 12-byte header
-    return Uint8List.sublistView(webpBytes, 12);
+    final result = builder.toBytes();
+    if (result.isEmpty) {
+      throw ArgumentError('Invalid WebP file: no VP8/VP8L bitstream found');
+    }
+    return (data: result as Uint8List, hasAlpha: hasAlpha);
   }
 
   static Uint8List _buildVP8XChunk({
     required int canvasWidth,
     required int canvasHeight,
+    bool hasAlpha = true,
   }) {
     final builder = BytesBuilder();
     builder.add(_ascii('VP8X'));
     builder.add(_uint32LE(10)); // chunk data size
 
-    // Flags byte: bit 1 = Animation, bit 4 = Alpha
-    builder.addByte(0x12);
+    // Flags byte: bit 1 = Animation, bit 4 = Alpha (set dynamically)
+    var flags = 0x02; // Animation flag always set
+    if (hasAlpha) flags |= 0x10; // Alpha flag
+    builder.addByte(flags);
     // 3 reserved bytes
     builder.add([0, 0, 0]);
 
@@ -155,8 +182,8 @@ class AnimatedWebPEncoder {
     builder.add(_uint24LE(canvasHeight - 1));
     // Frame duration in ms (24-bit LE)
     builder.add(_uint24LE(durationMs));
-    // Flags: bit 0 = dispose to background, bit 1 = blending (0 = alpha blend)
-    builder.addByte(0x01);
+    // Flags: bit 1 = no blending (overwrite), ensures each frame fully replaces
+    builder.addByte(0x02);
 
     // Frame bitstream data
     builder.add(frameData);

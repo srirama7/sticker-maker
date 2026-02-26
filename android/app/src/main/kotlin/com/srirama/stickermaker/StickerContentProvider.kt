@@ -261,7 +261,8 @@ class StickerContentProvider : ContentProvider() {
         return when (MATCHER.match(uri)) {
             METADATA, METADATA_CODE -> "vnd.android.cursor.dir/vnd.$AUTHORITY.metadata"
             STICKERS -> "vnd.android.cursor.dir/vnd.$AUTHORITY.stickers"
-            STICKERS_ASSET, STICKER_FILE -> {
+            STICKERS_ASSET -> "image/png" // Tray icon is always PNG
+            STICKER_FILE -> {
                 val fileName = uri.lastPathSegment ?: ""
                 if (fileName.endsWith(".png")) "image/png" else "image/webp"
             }

@@ -105,7 +105,9 @@ class WhatsAppStickerService {
       case 'USER_CANCELLED':
         return 'User cancelled the operation';
       case 'VALIDATION_ERROR':
-        return 'WhatsApp rejected the sticker pack. Please check that all stickers meet size requirements and try again.';
+        return 'WhatsApp rejected the sticker pack. '
+            'Please remove all stickers and re-add them. '
+            'Each sticker must be a valid 512x512 animated WebP under 500KB (or static WebP under 100KB).';
       case 'ACTIVITY_NOT_FOUND':
         return 'Could not open WhatsApp. Please make sure WhatsApp is installed and up to date.';
       case 'UNKNOWN_ERROR':

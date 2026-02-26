@@ -453,10 +453,36 @@ class _StickerPackScreenState extends State<StickerPackScreen> {
         ),
       );
     } else {
+      final errorMsg = result.error ?? 'Failed to add to WhatsApp';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result.error ?? 'Failed to add to WhatsApp'),
+          content: Text(errorMsg),
           backgroundColor: Colors.red,
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: 'Details',
+            textColor: Colors.white,
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Failed to Add to WhatsApp'),
+                  content: Text(
+                    '$errorMsg\n\n'
+                    'Tip: Try removing all stickers from this pack '
+                    'and re-adding them. This will re-convert them '
+                    'with the latest format fixes.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('OK'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       );
     }
