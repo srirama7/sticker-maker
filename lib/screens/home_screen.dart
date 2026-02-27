@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/sticker_pack.dart';
 import '../providers/sticker_pack_provider.dart';
 import '../providers/theme_provider.dart';
 import '../utils/constants.dart';
@@ -154,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildPackCard(
     BuildContext context,
-    pack,
+    StickerPack pack,
     StickerPackProvider packProvider,
   ) {
     return Card(

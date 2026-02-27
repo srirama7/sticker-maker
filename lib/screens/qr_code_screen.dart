@@ -159,7 +159,7 @@ class QrCodeScreen extends StatelessWidget {
                       vertical: AppDimens.paddingS,
                     ),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           Icons.link,

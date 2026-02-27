@@ -145,17 +145,9 @@ class StickerPackProvider extends ChangeNotifier {
     _conversionProgress = 0;
 
     try {
-      // Validate animated/static consistency for WhatsApp
       final isGif = ImageUtils.isGif(filePath);
       final bool packHasAnimated = pack.stickers.isNotEmpty && pack.hasAnimatedStickers;
       final bool packHasStatic = pack.stickers.isNotEmpty && pack.stickers.any((s) => !s.isAnimated);
-
-      // Block animated GIFs in static packs (they'd lose animation)
-      if (isGif && packHasStatic) {
-        _error = 'Cannot add animated sticker to a pack with static stickers. WhatsApp requires all stickers in a pack to be the same type.';
-        _setLoading(false);
-        return null;
-      }
 
       // Auto-convert: static image going into an animated pack
       final bool needsAnimatedConversion = !isGif && packHasAnimated;
@@ -196,9 +188,20 @@ class StickerPackProvider extends ChangeNotifier {
         return null;
       }
 
+      // If adding a GIF to a pack that has existing static stickers,
+      // re-convert all static stickers to animated format so WhatsApp
+      // won't reject the pack for mixing types.
+      var updatedStickers = [...pack.stickers];
+      if (isGif && packHasStatic) {
+        updatedStickers = await _convertStaticStickersToAnimated(
+          updatedStickers,
+          targetPackId,
+        );
+      }
+
       // Update pack with new sticker
       final updatedPack = pack.copyWith(
-        stickers: [...pack.stickers, sticker],
+        stickers: [...updatedStickers, sticker],
       );
 
       // Update in list
@@ -218,6 +221,42 @@ class StickerPackProvider extends ChangeNotifier {
       _setLoading(false);
       return null;
     }
+  }
+
+  /// Re-converts all static stickers in a list to single-frame animated WebP
+  /// so the pack is homogeneous for WhatsApp.
+  Future<List<Sticker>> _convertStaticStickersToAnimated(
+    List<Sticker> stickers,
+    String packId,
+  ) async {
+    final result = <Sticker>[];
+    for (final sticker in stickers) {
+      if (!sticker.isAnimated) {
+        // Use the existing file as source for re-conversion
+        final sourcePath = sticker.filePath;
+        final animatedSticker = await _imageConverter.convertToAnimatedSticker(
+          sourcePath,
+          packId: packId,
+        );
+        if (animatedSticker != null) {
+          // Delete the old static file
+          await FileUtils.deleteFile(sourcePath);
+          // Preserve the original sticker's metadata but update file info
+          result.add(sticker.copyWith(
+            id: animatedSticker.id,
+            filePath: animatedSticker.filePath,
+            isAnimated: true,
+            fileSize: animatedSticker.fileSize,
+          ));
+        } else {
+          // If conversion fails, keep the original
+          result.add(sticker);
+        }
+      } else {
+        result.add(sticker);
+      }
+    }
+    return result;
   }
 
   Future<bool> removeStickerFromPack(String stickerId, {String? packId}) async {
@@ -296,6 +335,38 @@ class StickerPackProvider extends ChangeNotifier {
       _error = 'Failed to update pack: $e';
       _setLoading(false);
       return false;
+    }
+  }
+
+  /// Ensures all stickers in a pack are the same type (all animated or all static)
+  /// before sending to WhatsApp. If the pack has mixed types, converts static
+  /// stickers to animated format.
+  Future<void> ensurePackConsistency({required String packId}) async {
+    final index = _packs.indexWhere((p) => p.identifier == packId);
+    if (index < 0) return;
+
+    final pack = _packs[index];
+    if (pack.stickers.isEmpty) return;
+
+    final hasAnimated = pack.stickers.any((s) => s.isAnimated);
+    final hasStatic = pack.stickers.any((s) => !s.isAnimated);
+
+    // If pack has mixed types, convert static stickers to animated
+    if (hasAnimated && hasStatic) {
+      _setLoading(true);
+      try {
+        final convertedStickers = await _convertStaticStickersToAnimated(
+          pack.stickers,
+          packId,
+        );
+        final updatedPack = pack.copyWith(stickers: convertedStickers);
+        _packs[index] = updatedPack;
+        _currentPack = updatedPack;
+        await _storageService.saveStickerPacks(_packs);
+      } catch (e) {
+        debugPrint('Failed to ensure pack consistency: $e');
+      }
+      _setLoading(false);
     }
   }
 

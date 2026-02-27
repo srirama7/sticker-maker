@@ -87,10 +87,12 @@ class _GifKeyboardScreenState extends State<GifKeyboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         title: const Text('GIF from Keyboard'),
       ),
       body: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: AppDimens.paddingXL),
         child: Column(
         children: [
           // Instructions

@@ -441,6 +441,10 @@ class _StickerPackScreenState extends State<StickerPackScreen> {
     }
 
     final packProvider = context.read<StickerPackProvider>();
+
+    // Ensure pack consistency before sending to WhatsApp
+    await packProvider.ensurePackConsistency(packId: widget.packId);
+
     final result = await packProvider.addCurrentPackToWhatsApp();
 
     if (!context.mounted) return;
